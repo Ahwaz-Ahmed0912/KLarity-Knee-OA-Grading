@@ -141,6 +141,20 @@ Expand-Archive KLarity_model_weights.zip -DestinationPath artifacts
 
 Without the weights, every stage above retrains them from the data.
 
+### Running KLarity from a fresh clone
+1. Set up the environment as in section 1. `requirements.txt` pins scikit-learn 1.9.1 and XGBoost 3.2.0: the saved
+   models only load with those versions (with scikit-learn 1.10 the tree and random-forest models fail).
+2. Download the weights ZIP above and unzip it into `artifacts/`.
+3. Download K3 and K4 (section 2), then build the image cache. Do **not** rerun `split`: the split files are frozen.
+   ```powershell
+   knee-ccp --stage verify
+   knee-ccp --stage cache
+   ```
+4. `knee-ccp --stage dashboard` and open http://localhost:8000.
+
+Prediction on an uploaded X-ray works after step 2. The sample X-ray gallery, image matching and Grad-CAM on dataset
+images also need the image cache from step 3, because the X-rays themselves are never shared through GitHub or Drive.
+
 ## 7. Team (3 members; M4 duties shared, per the brief)
 CS446 Machine Learning, Fall 2026 — Dr. Jameel Ahmad, University of Management and Technology, Lahore.
 

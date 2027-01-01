@@ -2,9 +2,9 @@
 numpy>=1.26
 pandas>=2.1
 scipy>=1.11
-scikit-learn>=1.4
+scikit-learn==1.9.1     # pinned: the trained models in the weights ZIP were saved with 1.9.1 and do not load in 1.10
 imbalanced-learn>=0.12
-xgboost>=2.0
+xgboost==3.2.0          # pinned for the same reason (saved XGBoost model)
 scikit-image>=0.22
 opencv-python-headless>=4.9
 Pillow>=10.0

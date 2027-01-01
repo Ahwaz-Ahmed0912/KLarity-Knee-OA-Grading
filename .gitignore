@@ -17,6 +17,9 @@ artifacts/cache/
 *.npy
 *.npz
 *.parquet
+# ...except the small saved outputs the dashboard reads (no images in them)
+!artifacts/predictions/**/*.npz
+!artifacts/taskC/*/embeddings.npz
 
 # Environments and tooling
 .venv/
