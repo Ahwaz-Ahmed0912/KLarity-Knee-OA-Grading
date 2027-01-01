@@ -9,6 +9,16 @@ Patravali). Instructor: Dr. Jameel Ahmad, UMT Lahore.
 
 > Academic ML prototype. Not a medical device and not for clinical use.
 
+**Links**
+
+| | |
+|---|---|
+| Code repository | https://github.com/Ahwaz-Ahmed0912/KLarity-Knee-OA-Grading |
+| Walkthrough video (7 min) | [Google Drive](https://drive.google.com/file/d/18eK6Zydf_2Tyra4Arfwhp1yf7d9duXBb/view?usp=sharing) |
+| Trained model weights (1.1 GB ZIP) | [Google Drive](https://drive.google.com/file/d/1rfEqAPq2ImqrmV6h8zzpydoCeDm5HQbb/view?usp=sharing) |
+| Shared folder (video + weights) | [Google Drive](https://drive.google.com/drive/folders/1PrcuglnS2gnZZtYZifE0v-aRR5aiPyC_?usp=sharing) |
+| Report (IEEE format, PDF) | [`reports/report/main.pdf`](reports/report/main.pdf) |
+
 ## Results at a glance
 
 Locked K3 test set (1,656 images, participant-disjoint from training), used only for final scoring, never for choosing models.
@@ -114,9 +124,22 @@ reports/      data audit, LaTeX report
 ```
 
 ## 6. Model weights
-K3/K4 are CC BY 4.0, so trained weights may be shared. They are too large for Git and are not committed
-(`artifacts/checkpoints/`, `artifacts/bundles/`). Download link: _add the Google Drive / release link here before
-submission_. Without the weights, every stage above retrains them from the data.
+K3/K4 are CC BY 4.0, so trained weights may be shared. They are too large for Git and are not committed.
+Download: **[KLarity_model_weights.zip](https://drive.google.com/file/d/1rfEqAPq2ImqrmV6h8zzpydoCeDm5HQbb/view?usp=sharing)** (1.1 GB, Google Drive). It contains:
+
+| Folder in the ZIP | What it holds |
+|---|---|
+| `checkpoints/` | the four CNN checkpoints (custom CNN and ResNet-18, each with softmax and CORAL heads) |
+| `bundles/M8_resnet18/` | the packaged ResNet-18 model served by the KLarity dashboard |
+| `models/P2/` | all 19 trained classical models (softmax, KNN, trees, SVMs, PCA pipelines, random forest, XGBoost, ordinal) |
+
+Unzip it into `artifacts/` so the folders land at `artifacts/checkpoints/`, `artifacts/bundles/` and `artifacts/models/`:
+
+```powershell
+Expand-Archive KLarity_model_weights.zip -DestinationPath artifacts
+```
+
+Without the weights, every stage above retrains them from the data.
 
 ## 7. Team (3 members; M4 duties shared, per the brief)
 CS446 Machine Learning, Fall 2026 — Dr. Jameel Ahmad, University of Management and Technology, Lahore.
