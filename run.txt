@@ -1,0 +1,33 @@
+cd "D:\Semester 7\Machine Learning\CCP\Ahwaz Project\Project"
+py -3.11 -m venv .venv
+.venv\Scripts\activate
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+pip install -r requirements.txt
+pip install -e .
+python scripts\gpu_check.py
+pytest
+knee-ccp --stage data 
+knee-ccp --stage data
+knee-ccp --stage taskA
+knee-ccp --stage classical --fast
+
+Training Codes:
+knee-ccp --stage taskA 2>&1 | Tee-Object logs\taskA.txt
+knee-ccp --stage classical --fast 2>&1 | Tee-Object logs\classical_fast.txt
+knee-ccp --stage behaviour 2>&1 | Tee-Object logs\behaviour.txt
+knee-ccp --stage mlp 2>&1 | Tee-Object logs\mlp.txt 
+
+knee-ccp --stage cnn --arch custom --folds 0 --epoch-scale 0.1 2>&1 | Tee-Object logs\cnn_check.txt
+
+knee-ccp --stage cnn --arch custom 2>&1 | Tee-Object logs\cnn_custom.txt
+knee-ccp --stage cnn --arch resnet18 2>&1 | Tee-Object logs\cnn_resnet18.txt
+knee-ccp --stage cnn --arch custom --head coral 2>&1 | Tee-Object logs\cnn_coral.txt
+
+knee-ccp --stage classical                       # full nested CV, overnight; replaces the --fast results
+knee-ccp --stage semi --with-cnn --arch resnet18 # P2 few-labels study
+knee-ccp --stage evaluate                        # benchmark table, statistics, K4 external test
+knee-ccp --stage explain                         # SHAP + Grad-CAM
+
+App launch:
+
+streamlit run app\streamlit_app.py

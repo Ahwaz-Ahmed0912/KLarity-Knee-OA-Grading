@@ -1,0 +1,27 @@
+# Global project settings. Paths are relative to the project root.
+problem: P2            # chosen 2026-12-02 (group free to pick any problem; see DECISIONS.md)
+seed: 42
+paths:
+  raw: data/raw
+  interim: data/interim
+  processed: data/processed
+  manifests: manifests
+  splits: splits
+  artifacts: artifacts
+  figures: artifacts/figures
+  runs_csv: artifacts/runs.csv
+image:
+  size: 224            # side length after resize (square crops in K3/K4)
+  clahe: false         # toggled in the preprocessing study
+  feature_size: 128    # smaller side used for handcrafted features (speed)
+compute:
+  n_jobs: -1           # all CPU cores for scikit-learn
+  device: auto         # auto | cuda | cpu
+  num_workers: 4       # DataLoader workers (set 0 if Windows complains)
+cv:
+  outer_folds: 5
+  inner_folds: 3
+  scoring: f1_macro
+bootstrap:
+  n_resamples: 1000
+  alpha: 0.05

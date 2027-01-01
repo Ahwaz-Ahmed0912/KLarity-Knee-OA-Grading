@@ -1,0 +1,68 @@
+[
+  {
+    "route_a": "Handcrafted features + classical (M-1..M-6)",
+    "route_b": "Handcrafted features + MLP (M-7)",
+    "model_a": "M1_softmax_l1",
+    "model_b": "M7_torch_mlp",
+    "a_right_b_wrong": 172,
+    "a_wrong_b_right": 180,
+    "statistic": 0.13920454545454544,
+    "p_value": 0.7090730856847203,
+    "method": "chi-square, continuity-corrected"
+  },
+  {
+    "route_a": "Handcrafted features + classical (M-1..M-6)",
+    "route_b": "End-to-end CNN (M-8)",
+    "model_a": "M1_softmax_l1",
+    "model_b": "M8_resnet18",
+    "a_right_b_wrong": 176,
+    "a_wrong_b_right": 391,
+    "statistic": 80.7689594356261,
+    "p_value": 2.537121116469687e-19,
+    "method": "chi-square, continuity-corrected"
+  },
+  {
+    "route_a": "Handcrafted features + classical (M-1..M-6)",
+    "route_b": "CNN embeddings + classical (M-9)",
+    "model_a": "M1_softmax_l1",
+    "model_b": "M9_resnet18_emb_softmax",
+    "a_right_b_wrong": 257,
+    "a_wrong_b_right": 330,
+    "statistic": 8.831345826235093,
+    "p_value": 0.002960999395050021,
+    "method": "chi-square, continuity-corrected"
+  },
+  {
+    "route_a": "Handcrafted features + MLP (M-7)",
+    "route_b": "End-to-end CNN (M-8)",
+    "model_a": "M7_torch_mlp",
+    "model_b": "M8_resnet18",
+    "a_right_b_wrong": 180,
+    "a_wrong_b_right": 387,
+    "statistic": 74.84303350970018,
+    "p_value": 5.096658627161829e-18,
+    "method": "chi-square, continuity-corrected"
+  },
+  {
+    "route_a": "Handcrafted features + MLP (M-7)",
+    "route_b": "CNN embeddings + classical (M-9)",
+    "model_a": "M7_torch_mlp",
+    "model_b": "M9_resnet18_emb_softmax",
+    "a_right_b_wrong": 246,
+    "a_wrong_b_right": 311,
+    "statistic": 7.353680430879713,
+    "p_value": 0.006692561139834094,
+    "method": "chi-square, continuity-corrected"
+  },
+  {
+    "route_a": "End-to-end CNN (M-8)",
+    "route_b": "CNN embeddings + classical (M-9)",
+    "model_a": "M8_resnet18",
+    "model_b": "M9_resnet18_emb_softmax",
+    "a_right_b_wrong": 294,
+    "a_wrong_b_right": 152,
+    "statistic": 44.5762331838565,
+    "p_value": 2.446434649634734e-11,
+    "method": "chi-square, continuity-corrected"
+  }
+]

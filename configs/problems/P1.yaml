@@ -1,0 +1,28 @@
+code: P1
+title: KL-grade OA severity classification from knee radiographs
+task: ordinal_classification
+modality: xray
+datasets:
+  train: K3        # Chen et al. Knee OA Severity Grading (Mendeley 56rmx5bjcr) -- train/dev
+  external: K4     # Gornale & Patravali Digital Knee X-ray (Mendeley t9ndx37v5h) -- external test only
+labels:
+  classes: [0, 1, 2, 3, 4]
+  names: ["KL0", "KL1", "KL2", "KL3", "KL4"]
+  binary_view: "KL>=2 is OA"      # reported as a secondary view
+k3:
+  use_published_split: true        # authors' train/val/test folders; no patient IDs exist in the release
+  include_auto_test: false         # auto_test = automatically-detected crops; kept out of model selection
+k4:
+  label_policy: agreement          # agreement | expert1 | expert2  (two medical experts graded K4)
+  drop_exact_duplicates: true      # 15 duplicate groups (32 files) found by the audit; grades agree
+  exclude_bilateral: true          # 181 images (640x161) show both knees with one grade -> ambiguous label
+near_duplicate:
+  phash_max_hamming: 4             # pairs at or below this distance across splits are flagged
+metrics:
+  primary: [f1_macro, qwk, mcc]
+  report: [accuracy, balanced_accuracy, precision_macro, recall_macro, specificity_macro,
+           f1_macro, f1_weighted, mcc, qwk, roc_auc_ovr, pr_auc_macro]
+must_explore:
+  - handcrafted vs deep features
+  - ordinal vs nominal treatment of grades
+  - the KL-1 / KL-2 confusion

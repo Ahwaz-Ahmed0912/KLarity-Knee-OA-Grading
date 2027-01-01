@@ -1,0 +1,15 @@
+space,dims,f1_macro
+PCA components,2,0.2111078638174757
+PCA components,5,0.21404095848033705
+PCA components,10,0.2598713466365389
+PCA components,20,0.24627396872484533
+PCA components,50,0.28384249423951335
+PCA components,100,0.25836953739249957
+PCA components,200,0.2656425972296541
+PCA components,500,0.25716000732443045
+raw features (random subset),10,0.20330093734815274
+raw features (random subset),50,0.23603684912824505
+raw features (random subset),200,0.2525631796113218
+raw features (random subset),500,0.2403719329181661
+raw features (random subset),1000,0.24481173656195168
+raw features (random subset),1979,0.2493528177776288

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "knee-ccp"
+version = "0.1.0"
+description = "CS446 CCP (Fall 2026): leakage-free benchmark of classical vs neural classifiers for knee OA KL grading (P1/P2)"
+requires-python = ">=3.10"
+readme = "README.md"
+
+[project.scripts]
+knee-ccp = "knee_ccp.run:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 110

@@ -1,0 +1,70 @@
+# Search spaces for M-1..M-6 (inner-loop grid / random search). Keys follow
+# scikit-learn Pipeline naming: "clf__" is the classifier step, "pca__" the PCA step.
+# Every variant the CCP brief lists is a separate entry so it appears in the benchmark.
+
+M1_softmax_l2:
+  clf__C: [0.01, 0.1, 1, 10]
+M1_softmax_l1:
+  clf__C: [0.01, 0.1, 1, 10]
+M1_softmax_elasticnet:
+  clf__C: [0.1, 1, 10]
+  clf__l1_ratio: [0.2, 0.5, 0.8]
+
+M2_knn_euclidean:
+  clf__n_neighbors: [3, 5, 9, 15, 25]
+  clf__weights: [uniform, distance]
+M2_knn_manhattan:
+  clf__n_neighbors: [3, 5, 9, 15, 25]
+  clf__weights: [uniform, distance]
+M2_knn_cosine:
+  clf__n_neighbors: [3, 5, 9, 15, 25]
+  clf__weights: [uniform, distance]
+
+M3_tree_gini:
+  clf__max_depth: [4, 6, 8, 12, null]
+  clf__min_samples_leaf: [1, 5, 20]
+  clf__ccp_alpha: [0.0, 0.0005, 0.002, 0.01]
+M3_tree_entropy:
+  clf__max_depth: [4, 6, 8, 12, null]
+  clf__min_samples_leaf: [1, 5, 20]
+  clf__ccp_alpha: [0.0, 0.0005, 0.002, 0.01]
+
+M4_svm_linear:
+  clf__C: [0.01, 0.1, 1, 10]
+M4_svm_poly:
+  clf__C: [0.1, 1, 10]
+  clf__degree: [2, 3]
+  clf__gamma: [scale]
+M4_svm_rbf:
+  clf__C: [0.1, 1, 10, 100]
+  clf__gamma: [scale, 0.001, 0.01]
+M4_svm_rbf_ovo:
+  clf__C: [1, 10]
+  clf__gamma: [scale]
+
+M5_pca_softmax:
+  pca__n_components: [0.90, 0.95, 0.99]
+  clf__C: [0.1, 1, 10]
+M5_pca_knn:
+  pca__n_components: [0.90, 0.95, 0.99]
+  clf__n_neighbors: [5, 9, 15]
+  clf__weights: [distance]
+M5_pca_svm:
+  pca__n_components: [0.90, 0.95, 0.99]
+  clf__C: [1, 10]
+  clf__gamma: [scale]
+
+M6_random_forest:
+  clf__n_estimators: [200, 500]
+  clf__max_depth: [null, 12, 24]
+  clf__max_features: [sqrt, 0.2]
+M6_xgboost:
+  clf__n_estimators: [200, 400]
+  clf__max_depth: [3, 6]
+  clf__learning_rate: [0.05, 0.1]
+
+# Ordinal study (P1 must-explore), built on the best linear and SVM backbones
+ORD_frank_hall_softmax:
+  clf__C: [0.1, 1, 10]
+ORD_regression_threshold_svr:
+  clf__C: [1, 10]

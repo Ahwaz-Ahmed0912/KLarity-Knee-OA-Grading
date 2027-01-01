@@ -1,0 +1,6 @@
+key_a,key_b,hamming
+data/raw/K4/MedicalExpert-I/3Moderate/ModerateG3 (72).png,data/raw/K3/KneeXrayData/ClsKLData/kneeKL224/train/3/9076604L.png,2
+data/raw/K4/MedicalExpert-I/4Severe/SevereG4 (201).png,data/raw/K3/KneeXrayData/ClsKLData/kneeKL224/train/0/9195569L.png,4
+data/raw/K4/MedicalExpert-I/4Severe/SevereG4 (203).png,data/raw/K3/KneeXrayData/ClsKLData/kneeKL224/train/1/9272198R.png,4
+data/raw/K4/MedicalExpert-I/4Severe/SevereG4 (203).png,data/raw/K3/KneeXrayData/ClsKLData/kneeKL224/train/4/9435335R.png,2
+data/raw/K4/MedicalExpert-I/4Severe/SevereG4 (24).png,data/raw/K3/KneeXrayData/ClsKLData/kneeKL224/val/4/9127180L.png,0

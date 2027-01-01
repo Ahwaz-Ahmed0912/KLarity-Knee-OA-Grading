@@ -1,0 +1,301 @@
+% CS446 CCP final report: IEEE conference template (max 10 pages excl. references/appendices).
+% Every number in this report comes from the pipeline's saved outputs under artifacts/ (see README).
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx,booktabs,amsmath,multirow,array}
+\usepackage[hidelinks]{hyperref}
+\usepackage{cite}
+\graphicspath{{figs/}{../../artifacts/}}
+\newcommand{\ttm}[1]{\texttt{\small #1}}
+\begin{document}
+\title{Label-Efficient Kellgren--Lawrence Grading of Knee Radiographs:\\
+A Leakage-Free Benchmark of Classical and Neural Classifiers (CCP Problem P2)}
+\author{\IEEEauthorblockN{Ahwaz Ahmad}
+\IEEEauthorblockA{\textit{Department of Computer Science}\\\textit{University of Management and Technology}, Lahore, Pakistan\\Roll no. F2023266455}
+\and
+\IEEEauthorblockN{Yasir Naeem}
+\IEEEauthorblockA{\textit{Department of Computer Science}\\\textit{University of Management and Technology}, Lahore, Pakistan\\Roll no. F2023266425}
+\and
+\IEEEauthorblockN{Javeria Ajmal}
+\IEEEauthorblockA{\textit{Department of Computer Science}\\\textit{University of Management and Technology}, Lahore, Pakistan\\Roll no. F20242661064}}
+\maketitle
+
+\begin{abstract}
+\textit{Background:} The Kellgren--Lawrence (KL) grade of a knee radiograph is the standard measure of osteoarthritis (OA) severity, but expert labels are slow and costly to collect, and the middle grades are hard even for radiologists.
+\textit{Methods:} We graded single-knee radiographs into KL~0--4 using the public K3 dataset (6,604 training images, a locked participant-disjoint test set of 1,656 images) and an independent external set (K4, 1,449 images). We compared softmax regression, KNN, decision trees, SVMs, PCA pipelines, random forest and XGBoost on 1,979 handcrafted features (HOG, LBP, GLCM, intensity, joint-space and shape) under 5$\times$3 nested cross-validation, against a NumPy MLP, a PyTorch MLP, a custom CNN, a fine-tuned ResNet-18 and SVM/softmax/KNN heads on ResNet-18 embeddings. For problem P2 we retrained with 5, 10 and 25\% of the labels (three repeats each) and compared supervised training with self-training, label spreading, cluster-then-label and CNN pseudo-labelling.
+\textit{Results:} ResNet-18 embeddings with an SVM performed best on the locked test set (accuracy 0.672, macro-F1 0.654, quadratic weighted kappa (QWK) 0.813 [95\% CI 0.792--0.832]); the best handcrafted model reached QWK 0.650. The Friedman test rejected equal performance ($p=1.8\times10^{-6}$). With 25\% of the labels the ResNet-18 kept 91\% of its full-label QWK (0.726 vs 0.801); pseudo-labelling added at most 0.016 QWK. All models lost most of their accuracy on the external K4 set (best QWK 0.30).
+\textit{Conclusion:} Pretrained CNN features give the best and most label-efficient KL grading here, but the large external drop means none of the models is ready for clinical use without training data from more sources.
+\end{abstract}
+
+\begin{IEEEkeywords}
+knee osteoarthritis, Kellgren--Lawrence grading, semi-supervised learning, nested cross-validation, transfer learning
+\end{IEEEkeywords}
+
+\section{Introduction}
+Knee OA is a leading cause of pain and disability in older adults. In practice it is confirmed on a plain radiograph and graded on the five-level KL scale~\cite{kellgren1957}: grade 0 is a normal joint, grade 1 doubtful narrowing with possible osteophytes, grade 2 definite osteophytes, grade 3 moderate narrowing with multiple osteophytes and some sclerosis, and grade 4 large osteophytes with marked narrowing and bone deformity. Grading is subjective, and readers disagree most between grades 1 and 2~\cite{tiulpin2018}. Automatic grading could give a consistent second opinion, but deep models need many labelled images, and expert labels are the expensive part.
+
+We address CCP problem \textbf{P2, label-efficient KL grading}: how well can a model grade OA when only 5, 10 or 25\% of the training labels are available, and which classifier degrades least as labels shrink? The question matters for any clinic or study that can collect many radiographs but can afford to label only a few.
+
+Our contributions are:
+\begin{enumerate}
+\item A leakage-free pipeline on two public datasets: a participant-disjoint K3 split (checked by an audit), a test set used only for final scoring, and an external dataset never used for training or selection.
+\item A benchmark of 30 model variants across the nine model families of the brief (M-1 to M-9), including two ordinal variants, tuned by nested cross-validation and compared with bootstrap confidence intervals, McNemar, 5$\times$2~cv, Friedman and Nemenyi tests.
+\item A label-efficiency study at 5/10/25/100\% labels comparing supervised baselines with four semi-supervised methods.
+\item An analysis of calibration, external validity and explanations (SHAP, permutation importance, Grad-CAM), and an interactive dashboard (KLarity) that serves the chosen model.
+\end{enumerate}
+
+\section{Related Work}\label{sec:related}
+\textit{Deep KL grading.} Antony et al.~\cite{antony2016} showed that CNNs fine-tuned on knee crops outperform handcrafted features for KL grading, and also treated the grade as a regression target. Tiulpin et al.~\cite{tiulpin2018} trained a Siamese CNN that compares the two halves of the joint, trained it on MOST and tested it on OAI, and reported a QWK of 0.83 with a multiclass accuracy of 66.7\%; their attention maps also made the model's decision visible. Chen et al.~\cite{chen2019} detected the knee joint with a customised YOLOv2 and fine-tuned several CNNs with an ordinal loss that penalises distant grades more, with VGG-19 performing best. Their released crops are the K3 dataset we use. Tariq et al.~\cite{tariq2023} also framed grading as ordinal classification on OAI-based crops, using a 7:2:1 split.
+
+\textit{Hybrid and ensemble pipelines.} Rehman et al.~\cite{rehman2023} fed CNN features into random forest and KNN models and used their class probabilities as a new feature set, which is close to our ``CNN features + classical'' route (M-9). Azad and Anik~\cite{azad2025} stacked Xception, EfficientNet-B5 and Inception-V3 on OAI images and added explanation methods. Ahmed and Imran~\cite{ahmed2024} compared five fine-tuned CNNs on KL-graded radiographs and explained them with XAI tools. The very high accuracies reported in some of these studies are hard to compare with ours without knowing whether images of the same participant appear in both training and test sets.
+
+\textit{Few labels.} Nguyen et al.~\cite{nguyen2020} proposed Semixup, a consistency-regularisation method, and matched a well-tuned supervised model while using about six times fewer labels. Wang et al.~\cite{wang2022} split OAI training images into high- and low-confidence sets and trained with a hybrid loss so that ambiguous samples, mostly near the early grades, do less harm. Cheplygina et al.~\cite{cheplygina2019} survey semi-supervised, multiple-instance and transfer learning in medical image analysis. Our semi-supervised baselines are the simplest members of this family: pseudo-labelling~\cite{lee2013}, which retrains on confident predictions, and label spreading on a nearest-neighbour graph~\cite{zhou2004}.
+
+\textit{Ordinal outputs and explanations.} KL grades are ordered, so we compare nominal models with the Frank--Hall cumulative decomposition~\cite{frank2001} and the CORAL rank-consistent output layer~\cite{cao2020coral}. Teoh et al.~\cite{teoh2024} systematically review how XAI methods have been used to explain knee OA diagnosis models. Kwon et al.~\cite{kwon2020} combined gait data with radiographs, a reminder that images alone carry only part of the clinical picture.
+
+\section{Data and Methods (Task A)}\label{sec:data}
+\subsection{Datasets and labels}
+\textbf{K3} is the knee KL dataset of Chen et al.~\cite{chen2019}: 224$\times$224 single-knee crops derived from the Osteoarthritis Initiative~\cite{peterfy2008}, already split into train, validation and test. We pooled train and validation (6,604 images) for model development and kept the published test set (1,656 images) locked. Our audit found that none of 4,130 participants appears in more than one of these splits, so the published split is subject-level; the extra \ttm{auto\_test} folder re-crops the test knees and was excluded. The pool is imbalanced: KL~0--4 have 2,614, 1,199, 1,728, 863 and 200 images.
+
+\textbf{K4} is the Digital Knee X-ray set of Gornale and Patravali~\cite{gornale2020}, collected separately and graded by two experts. We kept the images both experts graded the same, removed 17 exact duplicates and 173 bilateral images that carry a single grade for two knees, leaving 1,449 images of 300$\times$162 pixels. K4 was used only for external validation. Its crops are wider than K3's, so they were padded to a square rather than stretched; this is a real shift between the two sources.
+
+The label is the five-class KL grade. For a clinical view we also report the binary split KL~$\ge$~2 (radiographic OA). No age or sex metadata ships with either dataset, so a fairness analysis by sex and age was not possible.
+
+\subsection{Splits and leakage control}
+Inside the pool, five stratified outer folds were frozen once with all images of a participant in the same fold (\ttm{splits/P2.json}, with a checksum). Every learned step (scaler, PCA, feature selector, class weights) is fitted inside the training part of each fold through scikit-learn pipelines~\cite{pedregosa2011}. The test set and K4 were scored only after all model choices were made, and never used to choose anything.
+
+\subsection{Handcrafted features}
+Images were reduced to 128$\times$128 pixels and described by 1,979 features in six groups: HOG~\cite{dalal2005} (1,764; 9 orientations, 16-pixel cells), uniform LBP histograms~\cite{ojala2002} over the whole image and the joint band (56), GLCM/Haralick texture~\cite{haralick1973} (72), intensity histogram and moments (36), a joint-space profile across the central band (39) and shape moments (12).
+
+\textbf{Scaling.} Scaling made a large difference for SVM and MLP but not for KNN (macro-F1 over outer folds): SVM-RBF rose from 0.292 unscaled to 0.451 with standardisation and 0.477 with min--max scaling; the MLP rose from 0.278 to 0.437 (standard) and 0.412 (min--max); KNN stayed near 0.23 in every case, because with 1,979 dimensions its neighbours are poor whatever the scale. We standardise inside every pipeline.
+
+\textbf{Feature selection.} Table~\ref{tab:select} compares filters (ANOVA F, mutual information), a wrapper (recursive feature elimination, RFE, with a linear SVM) and embedded methods (L1 softmax, random forest), each keeping 100 features inside every training fold, with a balanced softmax classifier ($C=1$) on top. Keeping 5\% of the features costs nothing: L1 selection (0.438), mutual information (0.435) and RFE (0.434) all score slightly above the full set (0.423), although the differences are within about one standard deviation, while ANOVA (0.411) and random-forest importance (0.401) score slightly below it. ANOVA and random forest keep almost only HOG cells (95--97 of 100), whereas RFE keeps a broader mix (48 HOG, 28 GLCM and 14 joint-space features), which suggests that texture and joint-space features add information that HOG does not.
+
+\begin{table}[t]\centering
+\caption{Feature selection (100 features kept; macro-F1 over 5 outer folds)}\label{tab:select}
+\input{figs/feature_selection_table.tex}
+\end{table}
+
+\textbf{PCA and clustering.} After standardisation, 328, 465 and 786 principal components~\cite{jolliffe2002} are needed for 90, 95 and 99\% of the variance, and the first two explain only 23.5\%: the information is spread across many directions (Fig.~\ref{fig:pca}). k-means and a diagonal GMM on the 95\%-variance PCA space, for $k=2$--10, gave adjusted Rand indices with the KL grade between $-0.003$ and $0.039$ (0.001 and 0.010 at $k=5$). The natural clusters of these features do not follow the grades, which is why cluster-then-label performs poorly in Section~\ref{sec:p2}.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{taskA/pca_scree_cumulative.png}\\[2pt]
+\includegraphics[width=0.49\linewidth]{taskA/pca_2d.png}\hfill
+\includegraphics[width=0.49\linewidth]{taskA/tsne_2d.png}
+\caption{PCA of the 1,979 standardised handcrafted features (pool only): scree plot and cumulative variance (top); first two components and t-SNE coloured by KL grade (bottom). The grades overlap almost completely.}\label{fig:pca}
+\end{figure}
+
+\textbf{Imbalance.} The classical models and the CNN losses use class weights inversely proportional to class frequency; KNN, which has no class weights, uses SMOTE fitted on the training folds only; model selection uses macro-F1, so the rare KL~4 class counts as much as KL~0.
+
+\section{Classical Classifiers (Task B)}\label{sec:classical}
+\subsection{Models and tuning}
+We trained softmax regression with L2, L1 and elastic-net penalties (M-1); KNN with Euclidean, Manhattan and cosine distance (M-2)~\cite{cover1967}; decision trees with Gini and entropy splits and cost-complexity pruning (M-3)~\cite{breiman1984}; SVMs with linear, polynomial and RBF kernels (M-4)~\cite{cortes1995}; PCA followed by softmax, KNN or SVM (M-5); and random forest~\cite{breiman2001} and XGBoost~\cite{chen2016xgb} (M-6). Two ordinal variants were added: Frank--Hall cumulative softmax~\cite{frank2001} and an SVR whose output is rounded to the nearest grade.
+
+Hyper-parameters were tuned by nested cross-validation~\cite{cawley2010}: a 3-fold inner grid search chose the setting with the best macro-F1, and the 5 outer folds gave an unbiased estimate (grids in Appendix~\ref{app:grids}). The final model of each variant was refitted on the whole pool with the setting chosen most often across the outer folds. The full search took about one night on a laptop CPU; every outer fold was checkpointed so that a power cut cost at most one fold.
+
+\subsection{Model behaviour}
+Linear models were the strongest classical family: L1 softmax reached a CV macro-F1 of $0.465\pm0.007$ and a CV QWK of $0.618\pm0.016$. KNN ($0.313$) and decision trees ($0.298$) were the weakest, and XGBoost ($0.412$) and random forest ($0.374$) fell between them. The learning curves (Fig.~\ref{fig:lc}) show near-perfect training scores for softmax, KNN and SVM-RBF and validation scores that are still rising at the largest training size: these models are limited by variance, so more labelled data would help them. The pruned tree shows the opposite pattern (training F1 falling towards 0.6), which is high bias.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{taskB/learning_curves.png}
+\caption{Learning curves (macro-F1, mean $\pm$ SD over folds) for softmax, KNN, decision tree and SVM-RBF on the handcrafted features. Large train--validation gaps that narrow slowly indicate high variance.}\label{fig:lc}
+\end{figure*}
+
+The curse of dimensionality is visible for KNN: its macro-F1 stayed between 0.20 and 0.28 whether it used 2 or 500 principal components or random subsets of the raw features, peaking at 50 components (0.284). With distance concentrated in high dimensions, the nearest neighbours carry little grade information.
+
+\textbf{Interpretability.} The pruned tree's root split is on the position of the narrowest point of the joint-space profile, followed by a shape moment and HOG cells around the joint line. This matches how a radiologist reads the image: joint-space narrowing first, then osteophytes. Random-forest importance puts 91\% of the total on HOG features, and the largest softmax coefficients mix HOG cells with joint-space profile values.
+
+\section{Neural Classifiers (Task C)}\label{sec:neural}
+\subsection{MLPs}
+We wrote a two-hidden-layer MLP (128 and 64 ReLU units, softmax output, cross-entropy, mini-batch gradient descent with momentum) from scratch in NumPy, using back-propagation~\cite{rumelhart1986}. A numerical gradient check on a small batch gave a maximum relative error of $2.5\times10^{-7}$, which confirms the analytic gradients. It reached a CV macro-F1 of $0.369\pm0.034$.
+
+The PyTorch MLP reached $0.450\pm0.022$. Its study varied depth, width, activation, dropout, weight decay, batch normalisation and early stopping one at a time from a default of (256, 128) ReLU units with dropout 0.3. The best single change was removing batch normalisation (0.460 vs 0.430). Removing early stopping and training for 100 epochs gave the worst score (0.419), the clearest sign of overfitting. On the same handcrafted features, the MLP did not beat L1 softmax (McNemar $p=0.71$ on the test set).
+
+\subsection{CNNs}
+\textbf{Custom CNN.} Four convolution blocks (32, 64, 128 and 256 channels; each block has two 3$\times$3 convolutions with batch normalisation and ReLU, then max pooling), global average pooling, dropout 0.4 and a linear head, trained from scratch on 224$\times$224 images with AdamW, at most 60 epochs and early stopping after 10 epochs without improvement.
+
+\textbf{ResNet-18.} An ImageNet-pretrained ResNet-18~\cite{he2016} was fine-tuned in three stages: the new head only (5 epochs), then the last residual block (10 epochs), then the whole network (20 epochs), with learning rates of $10^{-3}$, $3\times10^{-4}$ and $10^{-4}$ and early stopping (patience 8).
+
+Training images were augmented with horizontal flips (the KL grade has no side), rotations up to 10$^\circ$, scaling by 0.9--1.1, small translations and brightness and contrast jitter. Because a full inner search was too expensive on an 8~GB laptop GPU, CNN hyper-parameters were fixed in advance and the CNNs were evaluated on the same five outer folds.
+
+ResNet-18 reached a CV macro-F1 of $0.647\pm0.017$ (QWK $0.779\pm0.010$), clearly above the custom CNN ($0.579\pm0.022$, QWK $0.710$). The pretrained features matter: with 6,604 images, a network trained from scratch cannot learn filters as good as those learned from ImageNet.
+
+\subsection{Deep features with classical classifiers (M-9)}
+We took the 512-dimensional penultimate-layer embedding of each fold's ResNet-18 and trained softmax, KNN and SVM on it. The SVM on these embeddings was the best model in cross-validation (macro-F1 $0.655\pm0.022$, QWK $0.780\pm0.016$) and on the test set (Table~\ref{tab:bench}). So ``CNN features + SVM'' did beat the end-to-end CNN on our data, though by a small margin in CV. Embeddings from the custom CNN were unstable across folds (macro-F1 $0.457\pm0.171$ with an SVM), because one fold's network trained poorly. PCA and t-SNE~\cite{maaten2008} views of the ResNet-18 embeddings (Fig.~\ref{fig:emb}) show the grades ordered along a curve from KL~0 to KL~4, with KL~1 mixed into KL~0 and KL~2.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{taskC/M8_resnet18/embeddings_test_pca_tsne.png}
+\caption{ResNet-18 embeddings of the test set (PCA and t-SNE), coloured by KL grade.}\label{fig:emb}
+\end{figure}
+
+\section{Label-Efficiency Study (P2)}\label{sec:p2}
+For each label fraction (5, 10 and 25\%, plus 100\% as reference) we drew three stratified subsets of the pool (330, 660 and 1,651 labelled images); the remaining pool images served as unlabelled data with their labels hidden. Classical methods used the handcrafted features, standardised and reduced by PCA fitted on the pool without labels. We compared supervised softmax, SVM and KNN on the labelled subset with: self-training of softmax and SVM (threshold 0.90), label spreading on a 10-nearest-neighbour graph~\cite{zhou2004}, cluster-then-label with k-means, a supervised ResNet-18, and ResNet-18 pseudo-labelling~\cite{lee2013}, which adds unlabelled images predicted with probability $\ge 0.95$ and retrains. Hyper-parameters were fixed in advance and each method was scored once on the locked test set.
+
+\begin{figure*}[t]\centering
+\includegraphics[width=\textwidth]{taskP2/label_efficiency_curves.png}
+\caption{Test-set QWK, macro-F1 and MCC against the share of training labels (mean $\pm$ SD of three repeats). Dashed lines are the supervised classical baselines; the two ResNet-18 curves are supervised (green) and pseudo-labelled (orange).}\label{fig:p2}
+\end{figure*}
+
+\begin{table}[t]\centering
+\caption{Test-set QWK by label fraction (mean of three repeats)}\label{tab:p2}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccc}
+\toprule
+Method & 5\% & 10\% & 25\% & 100\% \\
+\midrule
+ResNet-18, pseudo-labels & \textbf{0.545} & \textbf{0.616} & \textbf{0.737} & -- \\
+ResNet-18, supervised & 0.529 & 0.609 & 0.726 & \textbf{0.801} \\
+Softmax, supervised & 0.429 & 0.485 & 0.540 & 0.555 \\
+Softmax, self-training & 0.410 & 0.488 & 0.543 & -- \\
+SVM, supervised & 0.370 & 0.433 & 0.494 & 0.540 \\
+Cluster-then-label & 0.193 & 0.259 & 0.409 & -- \\
+KNN, supervised & 0.154 & 0.206 & 0.271 & 0.305 \\
+Label spreading & 0.097 & 0.128 & 0.198 & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Figure~\ref{fig:p2} and Table~\ref{tab:p2} answer the P2 question.
+\textbf{The CNN is best at every fraction.} With 25\% of the labels (1,651 images) its test QWK (0.726) is already higher than that of every tuned classical model in Table~\ref{tab:bench} trained on all 6,604, and it keeps 91\% of its full-label QWK (0.801).
+\textbf{Softmax degrades least in relative terms}: at 5\% it keeps 77\% of its full-label QWK, against 66\% for the CNN, 69\% for the SVM and 50\% for KNN. A regularised linear model has few effective parameters, so its variance grows slowly as data shrinks; but it also has a low ceiling. KNN degrades most because, with fewer labelled points in 1,979 dimensions, its neighbours become even less informative.
+\textbf{Unlabelled data helped little.} Pseudo-labelling improved the CNN by 0.016, 0.007 and 0.011 QWK at 5, 10 and 25\%, smaller than the spread between repeats at 5\%. Self-training changed softmax by less than 0.02 and did not change the SVM at all, which suggests that almost no unlabelled image reached the 0.90 threshold. Label spreading and cluster-then-label were far worse than simply training on the labelled images, consistent with the near-zero adjusted Rand index in Section~\ref{sec:data}: in the handcrafted feature space, images of the same grade do not form clusters, so labels spread to the wrong neighbours.
+
+\section{Evaluation (Task D)}\label{sec:eval}
+\subsection{Benchmark}
+Table~\ref{tab:bench} lists the best variant of each family, chosen by CV macro-F1, with its locked test-set scores. Accuracy, balanced accuracy, macro- and weighted-F1, MCC~\cite{chicco2020}, one-vs-rest ROC-AUC~\cite{fawcett2006}, PR-AUC, sensitivity, specificity, QWK~\cite{cohen1968}, adjacent accuracy and per-class confusion matrices were computed for all 30 variants and are in \ttm{artifacts/taskD}. The test set has 1,656 images, so a difference of about 0.02--0.03 lies within the 95\% bootstrap intervals (1,000 resamples).
+
+\begin{table*}[t]\centering
+\caption{Benchmark: best variant per family (selection by CV macro-F1). CV = mean $\pm$ SD over 5 outer folds; all other columns are the locked K3 test set. Train time is the final refit; inference is per image on CPU.}\label{tab:bench}
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{llccccccccrr}
+\toprule
+Model & Family & CV F1-macro & CV QWK & Acc. & F1-macro & MCC & QWK & AUC & Sens./Spec. & Train (s) & Infer. (ms)\\
+\midrule
+ResNet-18 emb. + SVM & M-9 & \textbf{0.655 $\pm$ 0.022} & \textbf{0.780 $\pm$ 0.016} & \textbf{0.672} & \textbf{0.654} & \textbf{0.544} & \textbf{0.813} & \textbf{0.881} & 0.66 / 0.91 & -- & -- \\
+ResNet-18 (fine-tuned) & M-8 & 0.647 $\pm$ 0.017 & 0.779 $\pm$ 0.010 & 0.626 & 0.641 & 0.482 & 0.787 & 0.875 & 0.63 / 0.90 & 248.0 & 41.68 \\
+Softmax, L1 & M-1 & 0.465 $\pm$ 0.007 & 0.618 $\pm$ 0.016 & 0.496 & 0.472 & 0.318 & 0.650 & 0.796 & 0.49 / 0.87 & 196.2 & 0.01 \\
+Frank--Hall softmax & Ordinal & 0.459 $\pm$ 0.016 & 0.622 $\pm$ 0.014 & 0.502 & 0.449 & 0.304 & 0.618 & 0.764 & 0.47 / 0.86 & 12.4 & 0.03 \\
+PyTorch MLP & M-7 & 0.450 $\pm$ 0.022 & 0.612 $\pm$ 0.013 & 0.501 & 0.485 & 0.326 & 0.658 & 0.795 & 0.49 / 0.87 & 9.0 & 0.04 \\
+PCA + SVM & M-5 & 0.446 $\pm$ 0.024 & 0.607 $\pm$ 0.026 & 0.539 & 0.428 & 0.344 & 0.602 & 0.802 & 0.44 / 0.86 & 32.0 & 1.04 \\
+SVM-RBF (one-vs-one) & M-4 & 0.445 $\pm$ 0.022 & 0.608 $\pm$ 0.027 & 0.540 & 0.433 & 0.347 & 0.611 & 0.805 & 0.44 / 0.86 & 268.8 & 8.42 \\
+XGBoost & M-6 & 0.412 $\pm$ 0.012 & 0.584 $\pm$ 0.018 & 0.530 & 0.410 & 0.329 & 0.585 & 0.790 & 0.40 / 0.86 & 62.7 & 0.01 \\
+NumPy MLP & M-7 & 0.369 $\pm$ 0.034 & 0.546 $\pm$ 0.016 & 0.487 & 0.422 & 0.268 & 0.546 & 0.749 & 0.43 / 0.85 & 52.0 & 0.02 \\
+KNN, cosine & M-2 & 0.313 $\pm$ 0.016 & 0.342 $\pm$ 0.037 & 0.297 & 0.312 & 0.090 & 0.366 & 0.623 & 0.36 / 0.82 & 0.8 & 0.25 \\
+Decision tree, entropy & M-3 & 0.298 $\pm$ 0.020 & 0.319 $\pm$ 0.033 & 0.324 & 0.308 & 0.118 & 0.317 & 0.603 & 0.33 / 0.82 & 24.4 & 0.01 \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+The two ResNet-18 routes lead on every metric. The best model's 95\% bootstrap intervals are 0.649--0.694 for accuracy, 0.628--0.677 for macro-F1 and 0.792--0.832 for QWK; the fine-tuned ResNet-18's QWK interval (0.765--0.809) overlaps it only slightly. Sensitivity and specificity are macro averages over grades. For the clinical binary question (KL~$\ge$~2), the fine-tuned ResNet-18 detects OA with sensitivity 0.757, specificity 0.866 and AUC 0.908.
+
+\textbf{Cost.} The fine-tuned ResNet-18 has 11.2~million parameters (44.8~MB) and needs about 42~ms per image on a laptop CPU; the custom CNN has 1.2~million parameters but is slower (89~ms per image). L1 softmax is under 0.1~MB and predicts in microseconds. SVMs and KNN store their training data, so they are large (about 100~MB) and slower.
+
+\subsection{Statistical comparison}
+\textbf{Friedman and Nemenyi.} Using the five outer folds as blocks and one model per family, the Friedman test rejected equal performance ($\chi^2=45.4$, $p=1.8\times10^{-6}$)~\cite{demsar2006}. With 11 models and only 5 blocks, the Nemenyi critical difference is large (6.75 ranks), so only very distant models differ significantly: the two ResNet-18 routes (average ranks 1.2 and 1.8) are significantly better than XGBoost, the NumPy MLP, KNN and the tree, but not than L1 softmax (Fig.~\ref{fig:cd}). Demšar's test is designed for many datasets; using folds of one dataset as blocks is a limitation we accept.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{cd_diagram.pdf}
+\caption{Critical-difference diagram (Nemenyi, $\alpha=0.05$) of the average CV ranks. Models joined by a bar are not significantly different.}\label{fig:cd}
+\end{figure}
+
+\textbf{McNemar on the test set}~\cite{mcnemar1947}. The best model differs significantly from every other model, including the fine-tuned ResNet-18 ($p=7.3\times10^{-8}$). L1 softmax, Frank--Hall softmax and the PyTorch MLP do not differ from each other ($p\ge0.62$), and neither do PCA+SVM, SVM-RBF and XGBoost ($p\ge0.36$).
+
+\textbf{5$\times$2~cv paired t-test}~\cite{dietterich1998} on the error rate of the three best classical models found no significant difference: L1 softmax vs Frank--Hall $p=0.087$, L1 softmax vs PCA+SVM $p=0.122$, Frank--Hall vs PCA+SVM $p=0.325$. Among handcrafted-feature models, the choice of classifier matters less than the features.
+
+\subsection{Ordinal versus nominal, and the KL~1/KL~2 problem}
+Treating the grades as ordered gave mixed results. Rounding an SVR output raised the kernel model's test QWK from 0.605 to 0.653 and cut errors of two or more grades from 18.8\% to 5.9\%, but lowered macro-F1. A CORAL head~\cite{cao2020coral} raised the custom CNN's test QWK from 0.673 to 0.729, but one of its five CV folds collapsed (CV macro-F1 $0.316\pm0.098$). On ResNet-18, CORAL failed badly: test QWK fell from 0.787 to 0.518 and macro-F1 from 0.641 to 0.193. The CORAL head was trained with the same staged schedule and learning rates as the softmax head, which suit it poorly; we report the failure rather than tune it on the test set.
+
+KL~1 is the weakest grade for every model. For the best model only 18\% of KL~1 test images are graded correctly; 51\% are called KL~0 and 30\% KL~2 (Fig.~\ref{fig:cm}). For the fine-tuned ResNet-18, 81\% of all errors are one grade off and 69\% involve KL~1. This mirrors the disagreement between human readers and the ``doubtful'' definition of grade 1~\cite{kellgren1957}.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.8\linewidth]{taskD/confusion_M9_resnet18_emb_svm.png}
+\caption{Row-normalised test confusion matrix of the best model (ResNet-18 embeddings + SVM).}\label{fig:cm}
+\end{figure}
+
+\subsection{External validation}
+On K4 the three best models lost most of their performance: accuracy fell from 0.672 to 0.245 (best model), from 0.626 to 0.221 (fine-tuned ResNet-18) and from 0.496 to 0.119 (L1 softmax), and QWK fell to 0.301, 0.275 and 0.001. The handcrafted model failed completely, because HOG and joint-space features depend on the image size, crop and contrast, all of which differ in K4. The CNN routes kept some ordering (AUC 0.64--0.66) but are far from usable. K4 comes from a different population and scanner, its crops are wider and were padded, and its grades come from two other readers, so the drop mixes image shift with label shift. Training on several sources, harmonising the crops, or adapting to the new domain would be needed before any deployment.
+
+\subsection{Calibration}
+On the test set the deep models were already well calibrated (expected calibration error, ECE, 0.044 for the fine-tuned ResNet-18 and 0.056 for the best model) and L1 softmax slightly less so (0.063). We fitted temperature scaling~\cite{guo2017} on the out-of-fold pool predictions and applied it unchanged to the test set. It improved softmax (ECE 0.063 to 0.035, Brier 0.631 to 0.623) but made both deep models worse (ECE 0.044 to 0.077 and 0.056 to 0.097; Fig.~\ref{fig:rel}). A likely reason is that the fold models behind the out-of-fold predictions were more over-confident than the final models trained on the whole pool, so the fitted temperatures (1.66 and 1.73) over-corrected. The demo applies the temperature fitted on the out-of-fold predictions, as planned before testing; switching it off now would mean choosing a setting by looking at the test set.
+
+\begin{figure}[t]\centering
+\includegraphics[width=0.78\linewidth]{taskD/reliability_diagram.png}
+\caption{Reliability diagram on the test set before and after temperature scaling (+T).}\label{fig:rel}
+\end{figure}
+
+\subsection{Explainability}
+\textbf{Handcrafted models.} Grouped permutation importance for L1 softmax shows that shuffling all HOG features drops macro-F1 by $0.254\pm0.005$, against 0.017 for LBP, 0.012 for shape and 0.010 for the joint-space profile. SHAP~\cite{lundberg2017} on XGBoost gives the same order (mean $|$SHAP$|$ 6.57 for HOG against 0.28 for joint space). HOG cells describe edge directions around the joint line, where osteophytes and narrowing appear, so this is plausible, but individual HOG cells are not meaningful to a clinician.
+
+\textbf{CNN.} Grad-CAM~\cite{selvaraju2017} on the fine-tuned ResNet-18 (Fig.~\ref{fig:gradcam}) focuses on the joint space and the tibial and femoral margins for most test images. For severe knees it often concentrates on one compartment, where narrowing is most marked; for some misgraded KL~2 knees it spreads over the whole joint. The maps are plausible, but Grad-CAM is coarse (7$\times$7 before upsampling) and shows where the model looked, not why.
+
+\begin{figure}[t]\centering
+\includegraphics[width=\linewidth]{gradcam_rows.jpg}
+\caption{Grad-CAM for the fine-tuned ResNet-18 on K3 test images: KL~2 (top) and KL~4 (bottom), correct and wrong predictions.}\label{fig:gradcam}
+\end{figure}
+
+\subsection{Demonstration}
+The fine-tuned ResNet-18 is packaged with its preprocessing and calibration temperature in a bundle and served by KLarity (Grad-CAM needs an end-to-end CNN; the best model, M-9, is an SVM on the same network's embeddings), a local web dashboard (Python standard-library server and an HTML/JavaScript front end). It returns the predicted grade with its probability for each grade, a Grad-CAM overlay, and the most similar training images with their grades by cosine similarity of ResNet-18 embeddings. KLarity warns when even the closest match is unusually far (below the 5th percentile of test-set similarity) and rejects images that are not single-knee crops. Other pages show the benchmark, the statistics and the label-efficiency results.
+
+\subsection{Critical analysis and ethics}
+\textbf{Reproducibility of three reading-list papers.} \emph{Chen et al.}~\cite{chen2019} released the K3 crops and split we use, and the split is participant-disjoint by our audit. They report about 70\% accuracy with VGG-19 and an ordinal loss; our best model reaches 67.2\% (95\% CI 64.9--69.4\%) with a smaller ResNet-18, so their result is close to reproducible under a subject-level split. Our ordinal heads did not reproduce their ordinal gain on ResNet-18, which suggests the gain depends on the loss and the training schedule. \emph{Nguyen et al.}~\cite{nguyen2020} evaluate on an independent test set, report balanced accuracy, and use consistency regularisation with interpolated (mixup-style) samples; we could not match their setting, and our much simpler pseudo-labelling gained at most 0.016 QWK, far below the label savings they report. The gap is most likely the method rather than the split. \emph{Wang et al.}~\cite{wang2022} train on OAI with five-fold cross-validation, and its abstract does not say whether the folds are split by participant; the confidence threshold in our pseudo-labelling follows the same idea of trusting confident samples, but we cannot compare numbers directly.
+
+\textbf{Recommendation.} We would deploy ResNet-18 embeddings with an SVM, or the fine-tuned ResNet-18 when a single model is simpler to maintain. They have the best QWK and the best binary OA detection, need only about 42~ms per image on a CPU, keep most of their performance with a quarter of the labels, and can be explained with Grad-CAM. L1 softmax is the choice only where a tiny, fully transparent model is required, at a large cost in accuracy. Any of them should be used only as a second reader, and only after validation on local images, given the K4 result.
+
+\textbf{Ethics.} Both datasets are open (CC BY 4.0); we used de-identified crops, and raw images are never stored in the code repository. The data lack age, sex and ethnicity, so we could not check bias across groups, and OAI participants are from the United States, which may not represent patients in Pakistan. Over-trust is the main risk: a confident wrong grade could delay or misdirect treatment, and our external results show confidence does not transfer across hospitals. The dashboard therefore shows grade probabilities, similar cases and an out-of-scope warning rather than a single answer.
+
+\section{Conclusion}\label{sec:conclusion}
+On K3, pretrained CNN features were the clear winner: ResNet-18 embeddings with an SVM reached a test QWK of 0.813 against 0.650 for the best handcrafted model, and the difference is significant. For problem P2, the CNN was the most accurate at every label fraction and kept 91\% of its full-label QWK with 25\% of the labels, while regularised softmax degraded least in relative terms. Simple semi-supervised methods added little: pseudo-labelling gave at most 0.016 QWK, and graph and cluster methods failed because the handcrafted features do not cluster by grade.
+
+The main limitations are the external drop on K4, the missing demographic data, fixed (not nested) CNN hyper-parameters, and a statistical comparison that uses folds of one dataset as blocks. Future work should train on more than one source, try consistency-based semi-supervised methods such as Semixup, tune ordinal heads properly, and validate on radiographs from local hospitals.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\clearpage
+\appendices
+\section{Hyper-parameter grids}\label{app:grids}
+Inner-loop grids (3-fold, scoring macro-F1), from \ttm{configs/models/classical.yaml}. All pipelines standardise features first; class weights are balanced.
+
+\begin{table*}[h]\centering\small
+\caption{Search spaces for the classical models}
+\begin{tabular}{p{0.22\textwidth}p{0.70\textwidth}}
+\toprule
+Variant & Grid \\
+\midrule
+M-1 softmax L2 / L1 & $C\in\{0.01,0.1,1,10\}$ \\
+M-1 elastic net & $C\in\{0.1,1,10\}$, $\ell_1$ ratio $\in\{0.2,0.5,0.8\}$ \\
+M-2 KNN (3 metrics) & $k\in\{3,5,9,15,25\}$, weights $\in$ \{uniform, distance\} \\
+M-3 tree (Gini, entropy) & depth $\in\{4,6,8,12,\text{none}\}$, min leaf $\in\{1,5,20\}$, $\alpha_{ccp}\in\{0,0.0005,0.002,0.01\}$ \\
+M-4 SVM linear & $C\in\{0.01,0.1,1,10\}$ \\
+M-4 SVM poly & $C\in\{0.1,1,10\}$, degree $\in\{2,3\}$, $\gamma$ = scale \\
+M-4 SVM RBF & $C\in\{0.1,1,10,100\}$, $\gamma\in\{$scale$, 0.001, 0.01\}$ \\
+M-4 SVM RBF (OvO) & $C\in\{1,10\}$, $\gamma$ = scale \\
+M-5 PCA + softmax & variance $\in\{0.90,0.95,0.99\}$, $C\in\{0.1,1,10\}$ \\
+M-5 PCA + KNN & variance $\in\{0.90,0.95,0.99\}$, $k\in\{5,9,15\}$, distance weights \\
+M-5 PCA + SVM & variance $\in\{0.90,0.95,0.99\}$, $C\in\{1,10\}$ \\
+M-6 random forest & trees $\in\{200,500\}$, depth $\in\{\text{none},12,24\}$, max features $\in\{\sqrt{d},0.2\}$ \\
+M-6 XGBoost & trees $\in\{200,400\}$, depth $\in\{3,6\}$, learning rate $\in\{0.05,0.1\}$ \\
+Frank--Hall softmax & $C\in\{0.1,1,10\}$ \\
+SVR + rounding & $C\in\{1,10\}$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\textbf{Neural models} (\ttm{configs/models/neural.yaml}, fixed in advance). NumPy MLP: (128, 64) ReLU, learning rate 0.05, batch 64, 60 epochs, L2 $10^{-4}$. PyTorch MLP default: (256, 128) ReLU, dropout 0.3, weight decay $10^{-4}$, batch normalisation, AdamW with learning rate $10^{-3}$, batch 128, up to 200 epochs, patience 15; study grid: hidden \{(128), (256, 128), (256, 128, 64)\}, activation \{ReLU, tanh, sigmoid\}, dropout \{0, 0.3\}, weight decay \{0, $10^{-4}$\}, batch normalisation on/off, early stopping on/off. Custom CNN: channels (32, 64, 128, 256), dropout 0.4, learning rate $10^{-3}$, weight decay $10^{-4}$, batch 64, up to 60 epochs, patience 10. ResNet-18: stages of 5/10/20 epochs at $10^{-3}$/$3\times10^{-4}$/$10^{-4}$, weight decay $10^{-4}$, batch 64, patience 8. P2: self-training threshold 0.90, pseudo-label threshold 0.95, label spreading with 10 neighbours and $\alpha=0.2$.
+
+\section{Contribution statement}
+The brief asks each member to lead one task and to share the M4 duties. Our actual division of work was different, and we describe it as it happened.
+\begin{itemize}
+\item \textbf{All three members} discussed the problem options together before any code was written, chose P2, and agreed that Ahwaz would build and run the pipeline (he had the GPU laptop) and then walk the others through it.
+\item \textbf{Yasir Naeem and Javeria Ajmal} helped identify and locate the two datasets used (K3 and K4) during that discussion, and narrate the first and last parts of the demonstration video.
+\item \textbf{Ahwaz Ahmad} researched the candidate models; directed the implementation, which was written with an AI coding assistant (Appendix~\ref{app:llm}), by setting the requirements and design decisions; reviewed and tested the code; ran and debugged every training and evaluation stage on his own laptop; designed the KLarity dashboard; and narrates the pipeline and live-demo part of the video.
+\end{itemize}
+
+\section{LLM-use disclosure}\label{app:llm}
+\begin{itemize}
+\item \textbf{Code:} written with an AI assistant under Ahwaz Ahmad's direction. Ahwaz set the requirements and design decisions, reviewed and tested the code, ran every stage on his own hardware, and found and reported problems.
+\item \textbf{Report and README:} the text was drafted with the AI assistant from the pipeline's saved outputs and the course brief; every number was taken from \ttm{artifacts/}. The authors are responsible for its content.
+\item \textbf{Task A completion:} the feature-selection, PCA and clustering analyses (Section~\ref{sec:data}) were run with the AI assistant on 23 December 2026 with the project's own code (\ttm{selection/task\_a.py}, same seed and folds), because the run on the laptop had stopped after the scaling study.
+\item \textbf{Background reading:} an AI assistant was also used during early reading.
+\end{itemize}
+
+\end{document}

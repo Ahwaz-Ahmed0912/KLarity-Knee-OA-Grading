@@ -1,0 +1,45 @@
+{
+  "friedman": {
+    "chi2": 45.432211101000895,
+    "p_value": 1.817025989273997e-06,
+    "cd": 6.751504765123181,
+    "k": 11,
+    "n_blocks": 5,
+    "avg_ranks": {
+      "M9_resnet18_emb_svm": 1.2,
+      "M8_resnet18": 1.8,
+      "M1_softmax_l1": 3.8,
+      "ORD_frank_hall_softmax": 4.4,
+      "M5_pca_svm": 5.3,
+      "M7_torch_mlp": 5.8,
+      "M4_svm_rbf_ovo": 5.9,
+      "M6_xgboost": 8.0,
+      "M7_numpy_mlp": 9.2,
+      "M2_knn_cosine": 10.2,
+      "M3_tree_entropy": 10.4
+    }
+  },
+  "five_by_two_cv": [
+    {
+      "model_a": "M1_softmax_l1",
+      "model_b": "ORD_frank_hall_softmax",
+      "t": 2.1282433331114503,
+      "p_value": 0.0865965548787991,
+      "mean_diff": 0.018806783767413703
+    },
+    {
+      "model_a": "M1_softmax_l1",
+      "model_b": "M5_pca_svm",
+      "t": 1.8595917255804644,
+      "p_value": 0.12203479945313656,
+      "mean_diff": 0.010387643852210759
+    },
+    {
+      "model_a": "ORD_frank_hall_softmax",
+      "model_b": "M5_pca_svm",
+      "t": -1.09226397748912,
+      "p_value": 0.32452904911695196,
+      "mean_diff": -0.008509993943064852
+    }
+  ]
+}

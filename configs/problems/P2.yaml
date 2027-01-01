@@ -1,0 +1,24 @@
+code: P2
+title: Label-efficient OA grading with few labels
+task: semi_supervised_classification
+modality: xray
+inherits: P1                       # same data, labels, split, metrics as P1
+semi:
+  label_fractions: [0.05, 0.10, 0.25, 1.0]   # 1.0 = fully supervised reference
+  repeats: 3                                  # stratified subsamples per fraction
+  methods:
+    - self_training_softmax
+    - self_training_svm
+    - label_spreading_knn_graph
+    - cluster_then_label_kmeans
+    - cnn_pseudo_label
+  self_training_threshold: 0.90
+  pseudo_label_threshold: 0.95
+metrics:
+  primary: [qwk, f1_macro, mcc]
+must_explore:
+  - which classifier degrades least as labels shrink, and why
+  # inherited from P1 (P2 = P1's task with fewer labels); answered by `knee-ccp --stage p1`
+  - handcrafted vs deep features
+  - ordinal vs nominal treatment of grades
+  - the KL-1 / KL-2 confusion

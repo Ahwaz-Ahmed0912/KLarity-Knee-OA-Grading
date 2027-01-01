@@ -1,0 +1,60 @@
+# Data never goes to GitHub (CCP rule) -- only manifests and split files
+data/raw/*
+data/interim/
+data/processed/
+!data/raw/K3/
+!data/raw/K4/
+data/raw/K3/*
+data/raw/K4/*
+!data/raw/*/.gitkeep
+
+# Model weights, caches, run outputs (link weights from README instead)
+artifacts/checkpoints/
+artifacts/bundles/
+artifacts/cache/
+*.pt
+*.pth
+*.npy
+*.npz
+*.parquet
+
+# Environments and tooling
+.venv/
+venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.streamlit/secrets.toml
+.env
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Resume checkpoints for interrupted classical runs (safe to delete once a run is finished)
+artifacts/resume/
+
+# KLarity dashboard runtime data (inference log, user uploads, settings)
+artifacts/dashboard/
+
+# Sample X-rays copied from data/raw for dashboard demos (raw data must never be committed)
+test_images/
+
+# Trained classical models (some are >100 MB, above GitHub's file limit; link them from README instead)
+artifacts/models/
+*.joblib
+
+# Scratch folder and LaTeX build files
+_to_delete/
+reports/report/*.aux
+reports/report/*.bbl
+reports/report/*.blg
+reports/report/*.out
+reports/report/*.synctex.gz
+
+# Course handouts (instructor's files)
+reference/

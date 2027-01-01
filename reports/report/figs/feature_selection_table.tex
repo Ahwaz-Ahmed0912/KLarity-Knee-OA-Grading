@@ -1,0 +1,13 @@
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}p{2.75cm}c>{\raggedright\arraybackslash}p{3.35cm}@{}}
+\toprule
+Method & Macro-F1 & Groups kept (last fold)\\
+\midrule
+All 1,979 features & 0.423 $\pm$ 0.010 & --\\
+Filter: ANOVA F & 0.411 $\pm$ 0.008 & HOG:97, LBP:2, JSP:1\\
+Filter: mutual information & 0.435 $\pm$ 0.012 & HOG:85, LBP:8, GLCM:1, int.:1, JSP:1, shp:4\\
+Wrapper: RFE (linear SVM) & 0.434 $\pm$ 0.017 & HOG:48, LBP:9, GLCM:28, int.:1, JSP:14\\
+Embedded: L1 softmax & \textbf{0.438 $\pm$ 0.015} & HOG:80, LBP:12, int.:3, JSP:3, shp:2\\
+Embedded: random forest & 0.401 $\pm$ 0.014 & HOG:95, JSP:1, shp:4\\
+\bottomrule
+\end{tabular}

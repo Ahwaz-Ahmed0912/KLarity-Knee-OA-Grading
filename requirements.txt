@@ -1,0 +1,23 @@
+# Core scientific stack (Python 3.11 recommended)
+numpy>=1.26
+pandas>=2.1
+scipy>=1.11
+scikit-learn>=1.4
+imbalanced-learn>=0.12
+xgboost>=2.0
+scikit-image>=0.22
+opencv-python-headless>=4.9
+Pillow>=10.0
+PyYAML>=6.0
+matplotlib>=3.8
+shap>=0.45
+scikit-posthocs>=0.9
+tqdm>=4.66
+tabulate>=0.9
+streamlit>=1.35
+pytest>=8.0
+ruff>=0.4
+
+# PyTorch is installed separately so the right CUDA build is used:
+#   RTX 50-series (RTX 5050):  pip install torch torchvision --index-url https://download.pytorch.org/whl/cu128
+#   CPU only:                   pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu

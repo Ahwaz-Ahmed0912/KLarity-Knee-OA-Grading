@@ -1,0 +1,46 @@
+numpy_mlp:
+  hidden: [128, 64]
+  activation: relu
+  lr: 0.05
+  batch_size: 64
+  epochs: 60
+  l2: 0.0001
+
+torch_mlp:                         # study grid for Task C.1
+  study:
+    hidden: [[128], [256, 128], [256, 128, 64]]
+    activation: [relu, tanh, sigmoid]
+    dropout: [0.0, 0.3]
+    weight_decay: [0.0, 0.0001]
+    batch_norm: [false, true]
+  default: {hidden: [256, 128], activation: relu, dropout: 0.3, weight_decay: 0.0001,
+            batch_norm: true, lr: 0.001, batch_size: 128, max_epochs: 200, patience: 15}
+
+cnn_custom:
+  channels: [32, 64, 128, 256]     # 4 conv blocks (brief requires >= 3)
+  dropout: 0.4
+  head: ce                          # ce | coral  (ordinal head, P1 must-explore)
+  lr: 0.001
+  weight_decay: 0.0001
+  batch_size: 64
+  max_epochs: 60
+  patience: 10
+
+cnn_pretrained:
+  arch: resnet18                    # resnet18 | resnet50
+  head: ce
+  stages:                           # staged fine-tuning, logged per stage
+    - {name: frozen_backbone, unfreeze: [fc], epochs: 5, lr: 0.001}
+    - {name: last_block,      unfreeze: [layer4, fc], epochs: 10, lr: 0.0003}
+    - {name: full,            unfreeze: [all], epochs: 20, lr: 0.0001}
+  weight_decay: 0.0001
+  batch_size: 64
+  patience: 8
+
+augmentation:                       # train only; KL grade has no side, so horizontal flips are safe
+  hflip: 0.5
+  rotate_deg: 10
+  scale: [0.9, 1.1]
+  translate: 0.05
+  brightness: 0.15
+  contrast: 0.15
